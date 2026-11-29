@@ -9,7 +9,6 @@ import {
   Bell,
   Mail,
   MessageSquare,
-  ToggleLeft as Toggle,
 } from "lucide-react";
 
 type TabKey = "all" | "verification" | "consent" | "fraud" | "account";

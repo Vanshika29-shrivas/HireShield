@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { RoleIllustration } from "@/components/RoleIllustrations";
 import { UserRole } from "@/lib/types";
+import { createClient } from "@/lib/supabase/client";
 
 interface SplitAuthFormProps {
   role: UserRole;
@@ -21,8 +22,17 @@ const ROLE_COPY: Record<
   {
     name: string;
     verdictClass: string;
-    login: { heading: string; desc: string; bullets: string[] };
-    register?: { heading: string; desc: string; bullets?: string[]; steps?: string[] };
+    login: {
+      heading: string;
+      desc: string;
+      bullets: string[];
+    };
+    register?: {
+      heading: string;
+      desc: string;
+      bullets?: string[];
+      steps?: string[];
+    };
   }
 > = {
   candidate: {
@@ -90,104 +100,263 @@ const ROLE_COPY: Record<
   },
 };
 
-const CONSENT_TEXT: Record<Exclude<UserRole, "admin">, string> = {
+const CONSENT_TEXT: Record<
+  Exclude<UserRole, "admin">,
+  string
+> = {
   candidate:
     "I agree to the terms and understand my pay is shared only with my consent.",
   hr: "I confirm I am authorised to act for this company.",
   company: "I confirm the details and documents are genuine.",
 };
 
-export function SplitAuthForm({ role, mode }: SplitAuthFormProps) {
-  const isRegister = mode === "register" && role !== "admin";
+interface FieldProps {
+  id: string;
+  label: string;
+  type?: string;
+  placeholder?: string;
+  value?: string;
+  onChange?: (value: string) => void;
+  autoComplete?: string;
+}
+
+function Field({
+  id,
+  label,
+  type = "text",
+  placeholder,
+  value,
+  onChange,
+  autoComplete,
+}: FieldProps) {
+  return (
+    <div>
+      <label htmlFor={id} className="hs-field-label">
+        {label}
+      </label>
+
+      <input
+        id={id}
+        type={type}
+        className="hs-input"
+        placeholder={placeholder}
+        value={value}
+        autoComplete={autoComplete}
+        onChange={
+          onChange
+            ? (e) => onChange(e.target.value)
+            : undefined
+        }
+      />
+    </div>
+  );
+}
+
+export function SplitAuthForm({
+  role,
+  mode,
+}: SplitAuthFormProps) {
+  const isRegister =
+    mode === "register" && role !== "admin";
+
   const copy = ROLE_COPY[role];
-  const panel = isRegister && copy.register ? copy.register : copy.login;
+
+  const panel =
+    isRegister && copy.register
+      ? copy.register
+      : copy.login;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] =
+    useState("");
+
   const [fullName, setFullName] = useState("");
   const [passkey, setPasskey] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [regNumber, setRegNumber] = useState("");
   const [authCode, setAuthCode] = useState("");
   const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
+
   const [feedback, setFeedback] = useState<{
     type: "error" | "info";
     text: string;
   } | null>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const showError = (text: string) => {
+    setFeedback({
+      type: "error",
+      text,
+    });
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    if (busy) return;
+
     setFeedback(null);
 
-    if (!email.trim() || !password.trim()) {
-      setFeedback({
-        type: "error",
-        text: "Please enter both your email address and personal password.",
-      });
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !password) {
+      showError(
+        "Please enter your email address and password."
+      );
       return;
     }
 
-    if (role === "admin" && !authCode.trim()) {
-      setFeedback({
-        type: "error",
-        text: "Administrator sign-in requires your 6-digit authenticator code.",
-      });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      showError("Please enter a valid email address.");
       return;
     }
 
     if (isRegister) {
       if (!fullName.trim()) {
-        setFeedback({ type: "error", text: "Please enter your full name." });
+        showError("Please enter your full name.");
         return;
       }
+
+      if (password.length < 8) {
+        showError(
+          "Your password must contain at least 8 characters."
+        );
+        return;
+      }
+
       if (password !== confirmPassword) {
-        setFeedback({
-          type: "error",
-          text: "Password and confirmation password do not match.",
-        });
+        showError("Passwords do not match.");
         return;
       }
+
       if (role === "hr" && !passkey.trim()) {
-        setFeedback({
-          type: "error",
-          text: "Enter the private passkey issued to your approved company.",
-        });
+        showError("Enter your private company passkey.");
         return;
       }
-      if (role === "company" && (!companyName.trim() || !regNumber.trim())) {
-        setFeedback({
-          type: "error",
-          text: "Enter your legal company name and registration number.",
-        });
+
+      if (
+        role === "company" &&
+        (!companyName.trim() || !regNumber.trim())
+      ) {
+        showError(
+          "Enter your legal company name and registration number."
+        );
         return;
       }
+
       if (!agreed) {
-        setFeedback({
-          type: "error",
-          text: "Please confirm the declaration checkbox before submitting.",
-        });
+        showError(
+          "Please confirm the declaration before submitting."
+        );
         return;
       }
     }
 
-    setFeedback({
-      type: "info",
-      text: isRegister
-        ? role === "company"
-          ? "Company registration form validated. Backend submission and Admin review will connect via Supabase in the next phase."
-          : role === "hr"
-          ? "HR registration form validated. Company passkey verification and employer approval will connect via Supabase in the next phase."
-          : "Candidate registration form validated. Account creation will connect via Supabase Authentication in the next phase."
-        : "Sign-in form validated. Live role-based authentication will connect via Supabase in the next phase (no simulated sign-in bypass is active).",
-    });
+    if (role === "admin") {
+      showError(
+        "Administrator authentication is not yet enabled."
+      );
+      return;
+    }
+
+    if (isRegister && role !== "candidate") {
+      showError(
+        "Company and HR onboarding is not yet enabled."
+      );
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const supabase = createClient();
+
+      if (isRegister) {
+        const { data, error } =
+          await supabase.auth.signUp({
+            email: cleanEmail,
+            password,
+            options: {
+              data: {
+                full_name: fullName.trim(),
+              },
+            },
+          });
+
+        if (error) throw error;
+
+        if (data.session) {
+          window.location.assign(
+            "/dashboard/candidate"
+          );
+          return;
+        }
+
+        setFeedback({
+          type: "info",
+          text: "Check your email for a confirmation link, then sign in.",
+        });
+
+        setPassword("");
+        setConfirmPassword("");
+
+        return;
+      }
+
+      const { data, error } =
+        await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+
+      if (error) throw error;
+
+      if (!data.user) {
+        throw new Error("Unable to authenticate user.");
+      }
+
+      const { data: profile, error: profileError } =
+        await supabase
+          .from("profiles")
+          .select("role, approval_status")
+          .eq("id", data.user.id)
+          .single();
+
+      if (
+        profileError ||
+        !profile ||
+        profile.role !== role ||
+        profile.approval_status !== "approved"
+      ) {
+        await supabase.auth.signOut();
+
+        throw new Error(
+          "Incorrect account role or account awaiting approval."
+        );
+      }
+
+      window.location.assign(
+        `/dashboard/${profile.role}`
+      );
+    } catch (error) {
+      showError(
+        error instanceof Error
+          ? error.message
+          : "Authentication failed. Please try again."
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <div className="hs-auth">
-      {/* Left Navy Authority Column */}
+      {/* Left authority column */}
+
       <div className="hs-auth-l">
         <RoleIllustration role={role} />
+
         <div>
           <h2>{panel.heading}</h2>
           <p className="mt-2.5">{panel.desc}</p>
@@ -201,32 +370,42 @@ export function SplitAuthForm({ role, mode }: SplitAuthFormProps) {
           </ol>
         ) : (
           <div className="hs-mini">
-            {panel.bullets?.map((b) => (
-              <div key={b} className="hs-check">
+            {panel.bullets?.map((bullet) => (
+              <div key={bullet} className="hs-check">
                 <span className="hs-dot ok">✓</span>
-                <span>{b}</span>
+                <span>{bullet}</span>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {/* Right Form Column */}
+      {/* Right authentication column */}
+
       <div className="hs-auth-r">
         <div className="hs-ph mb-[18px]">
-          <h2>{isRegister ? "Create your account" : "Sign in"}</h2>
-          <span className={`hs-verdict ${copy.verdictClass}`}>{copy.name}</span>
+          <h2>
+            {isRegister
+              ? "Create your account"
+              : "Sign in"}
+          </h2>
+
+          <span
+            className={`hs-verdict ${copy.verdictClass}`}
+          >
+            {copy.name}
+          </span>
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
           {feedback && (
             <div
               role="alert"
-              className={`p-3.5 rounded-[6px] border text-[15px] mb-4 ${
-                feedback.type === "error"
+              aria-live="polite"
+              className={`p-3.5 rounded-[6px] border text-[15px] mb-4 ${feedback.type === "error"
                   ? "bg-[#FBEAEA] border-[#EFC0C3] text-[#B3262E]"
                   : "bg-[#F4F7F5] border-[#3E5F8A] text-[#1B2B4A]"
-              }`}
+                }`}
             >
               {feedback.text}
             </div>
@@ -234,224 +413,185 @@ export function SplitAuthForm({ role, mode }: SplitAuthFormProps) {
 
           {!isRegister ? (
             <div className="hs-two one">
-              <div>
-                <label htmlFor="auth-email" className="hs-field-label">
-                  {role === "candidate" ? "Email" : "Official email"}
-                </label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  className="hs-input"
-                  placeholder="name@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
+              <Field
+                id="auth-email"
+                label={
+                  role === "candidate"
+                    ? "Email"
+                    : "Official email"
+                }
+                type="email"
+                placeholder="name@example.com"
+                value={email}
+                onChange={setEmail}
+                autoComplete="email"
+              />
 
-              <div>
-                <label htmlFor="auth-password" className="hs-field-label">
-                  Password
-                </label>
-                <input
-                  id="auth-password"
-                  type="password"
-                  className="hs-input"
-                  placeholder="Enter your personal password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
+              <Field
+                id="auth-password"
+                label="Password"
+                type="password"
+                placeholder="Enter your personal password"
+                value={password}
+                onChange={setPassword}
+                autoComplete="current-password"
+              />
 
               {role === "admin" && (
-                <div>
-                  <label htmlFor="auth-totp" className="hs-field-label">
-                    Authenticator code
-                  </label>
-                  <input
-                    id="auth-totp"
-                    type="text"
-                    inputMode="numeric"
-                    className="hs-input"
-                    placeholder="6-digit code"
-                    value={authCode}
-                    onChange={(e) => setAuthCode(e.target.value)}
-                  />
-                </div>
+                <Field
+                  id="auth-totp"
+                  label="Authenticator code"
+                  placeholder="6-digit code"
+                  value={authCode}
+                  onChange={setAuthCode}
+                  autoComplete="one-time-code"
+                />
               )}
             </div>
           ) : (
             <>
-              {/* Candidate Registration Fields */}
+              {/* Candidate registration */}
+
               {role === "candidate" && (
-                <>
-                  <div className="hs-two">
-                    <div>
-                      <label htmlFor="cand-name" className="hs-field-label">
-                        Full name
-                      </label>
-                      <input
-                        id="cand-name"
-                        type="text"
-                        className="hs-input"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="cand-email" className="hs-field-label">
-                        Email
-                      </label>
-                      <input
-                        id="cand-email"
-                        type="email"
-                        className="hs-input"
-                        placeholder="you@example.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="cand-phone" className="hs-field-label">
-                        Phone number
-                      </label>
-                      <input id="cand-phone" type="tel" className="hs-input" />
-                    </div>
-                    <div>
-                      <label htmlFor="cand-city" className="hs-field-label">
-                        City
-                      </label>
-                      <input id="cand-city" type="text" className="hs-input" />
-                    </div>
-                  </div>
-                </>
+                <div className="hs-two">
+                  <Field
+                    id="cand-name"
+                    label="Full name"
+                    value={fullName}
+                    onChange={setFullName}
+                    autoComplete="name"
+                  />
+
+                  <Field
+                    id="cand-email"
+                    label="Email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={setEmail}
+                    autoComplete="email"
+                  />
+
+                  <Field
+                    id="cand-phone"
+                    label="Phone number"
+                    type="tel"
+                    autoComplete="tel"
+                  />
+
+                  <Field
+                    id="cand-city"
+                    label="City"
+                    autoComplete="address-level2"
+                  />
+                </div>
               )}
 
-              {/* HR Registration Fields */}
+              {/* HR registration */}
+
               {role === "hr" && (
                 <>
-                  <h4 className="hs-grp">Your details</h4>
+                  <h4 className="hs-grp">
+                    Your details
+                  </h4>
+
                   <div className="hs-two">
-                    <div>
-                      <label htmlFor="hr-name" className="hs-field-label">
-                        Full name
-                      </label>
-                      <input
-                        id="hr-name"
-                        type="text"
-                        className="hs-input"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="hr-email" className="hs-field-label">
-                        Official work email
-                      </label>
-                      <input
-                        id="hr-email"
-                        type="email"
-                        className="hs-input"
-                        placeholder="name@company.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="hr-desig" className="hs-field-label">
-                        Designation
-                      </label>
-                      <input
-                        id="hr-desig"
-                        type="text"
-                        className="hs-input"
-                        placeholder="HR manager"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="hr-empid" className="hs-field-label">
-                        Employee ID
-                      </label>
-                      <input id="hr-empid" type="text" className="hs-input" />
-                    </div>
+                    <Field
+                      id="hr-name"
+                      label="Full name"
+                      value={fullName}
+                      onChange={setFullName}
+                    />
+
+                    <Field
+                      id="hr-email"
+                      label="Official work email"
+                      type="email"
+                      placeholder="name@company.com"
+                      value={email}
+                      onChange={setEmail}
+                    />
+
+                    <Field
+                      id="hr-desig"
+                      label="Designation"
+                      placeholder="HR manager"
+                    />
+
+                    <Field
+                      id="hr-empid"
+                      label="Employee ID"
+                    />
                   </div>
 
-                  <h4 className="hs-grp">Company access</h4>
+                  <h4 className="hs-grp">
+                    Company access
+                  </h4>
+
                   <div className="hs-two one">
-                    <div>
-                      <label htmlFor="hr-passkey" className="hs-field-label">
-                        Company passkey
-                      </label>
-                      <input
-                        id="hr-passkey"
-                        type="text"
-                        className="hs-input font-mono"
-                        placeholder="Issued private company passkey"
-                        value={passkey}
-                        onChange={(e) => setPasskey(e.target.value)}
-                      />
-                    </div>
+                    <Field
+                      id="hr-passkey"
+                      label="Company passkey"
+                      type="password"
+                      placeholder="Issued private company passkey"
+                      value={passkey}
+                      onChange={setPasskey}
+                    />
                   </div>
                 </>
               )}
 
-              {/* Company Registration Fields */}
+              {/* Company registration */}
+
               {role === "company" && (
                 <>
-                  <h4 className="hs-grp">Company details</h4>
+                  <h4 className="hs-grp">
+                    Company details
+                  </h4>
+
                   <div className="hs-two">
+                    <Field
+                      id="co-name"
+                      label="Company name"
+                      value={companyName}
+                      onChange={setCompanyName}
+                    />
+
+                    <Field
+                      id="co-cin"
+                      label="Registration number (CIN / EIN)"
+                      value={regNumber}
+                      onChange={setRegNumber}
+                    />
+
+                    <Field
+                      id="co-email"
+                      label="Official email"
+                      type="email"
+                      placeholder="hr@company.com"
+                      value={email}
+                      onChange={setEmail}
+                    />
+
+                    <Field
+                      id="co-web"
+                      label="Website"
+                      type="url"
+                      placeholder="https://"
+                    />
+
                     <div>
-                      <label htmlFor="co-name" className="hs-field-label">
-                        Company name
-                      </label>
-                      <input
-                        id="co-name"
-                        type="text"
-                        className="hs-input"
-                        value={companyName}
-                        onChange={(e) => setCompanyName(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="co-cin" className="hs-field-label">
-                        Registration number (CIN / EIN)
-                      </label>
-                      <input
-                        id="co-cin"
-                        type="text"
-                        className="hs-input"
-                        value={regNumber}
-                        onChange={(e) => setRegNumber(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="co-email" className="hs-field-label">
-                        Official email
-                      </label>
-                      <input
-                        id="co-email"
-                        type="email"
-                        className="hs-input"
-                        placeholder="hr@company.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="co-web" className="hs-field-label">
-                        Website
-                      </label>
-                      <input
-                        id="co-web"
-                        type="url"
-                        className="hs-input"
-                        placeholder="https://"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="co-ind" className="hs-field-label">
+                      <label
+                        htmlFor="co-ind"
+                        className="hs-field-label"
+                      >
                         Industry
                       </label>
-                      <select id="co-ind" className="hs-input">
+
+                      <select
+                        id="co-ind"
+                        className="hs-input"
+                      >
                         <option>Technology</option>
                         <option>Finance</option>
                         <option>Manufacturing</option>
@@ -459,57 +599,78 @@ export function SplitAuthForm({ role, mode }: SplitAuthFormProps) {
                         <option>Other</option>
                       </select>
                     </div>
+
                     <div>
-                      <label htmlFor="co-size" className="hs-field-label">
+                      <label
+                        htmlFor="co-size"
+                        className="hs-field-label"
+                      >
                         Company size
                       </label>
-                      <select id="co-size" className="hs-input">
+
+                      <select
+                        id="co-size"
+                        className="hs-input"
+                      >
                         <option>1 to 50</option>
                         <option>51 to 500</option>
                         <option>501 to 5,000</option>
                         <option>5,000+</option>
                       </select>
                     </div>
+
                     <div className="sm:col-span-2">
-                      <label htmlFor="co-addr" className="hs-field-label">
+                      <label
+                        htmlFor="co-addr"
+                        className="hs-field-label"
+                      >
                         Registered address
                       </label>
-                      <textarea id="co-addr" rows={2} className="hs-input" />
-                    </div>
-                  </div>
 
-                  <h4 className="hs-grp">Authorised signatory</h4>
-                  <div className="hs-two">
-                    <div>
-                      <label htmlFor="sig-name" className="hs-field-label">
-                        Full name
-                      </label>
-                      <input
-                        id="sig-name"
-                        type="text"
+                      <textarea
+                        id="co-addr"
+                        rows={2}
                         className="hs-input"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
                       />
                     </div>
-                    <div>
-                      <label htmlFor="sig-desig" className="hs-field-label">
-                        Designation
-                      </label>
-                      <input id="sig-desig" type="text" className="hs-input" />
-                    </div>
                   </div>
 
-                  <h4 className="hs-grp">Verification documents</h4>
+                  <h4 className="hs-grp">
+                    Authorised signatory
+                  </h4>
+
+                  <div className="hs-two">
+                    <Field
+                      id="sig-name"
+                      label="Full name"
+                      value={fullName}
+                      onChange={setFullName}
+                    />
+
+                    <Field
+                      id="sig-desig"
+                      label="Designation"
+                    />
+                  </div>
+
+                  <h4 className="hs-grp">
+                    Verification documents
+                  </h4>
+
                   <div className="hs-two one">
                     <div>
-                      <label htmlFor="co-docs" className="hs-field-label">
-                        Incorporation certificate, GST / tax certificate and
-                        signatory ID
+                      <label
+                        htmlFor="co-docs"
+                        className="hs-field-label"
+                      >
+                        Incorporation certificate, GST /
+                        tax certificate and signatory ID
                       </label>
+
                       <input
                         id="co-docs"
                         type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
                         multiple
                         className="hs-input"
                       />
@@ -518,61 +679,71 @@ export function SplitAuthForm({ role, mode }: SplitAuthFormProps) {
                 </>
               )}
 
-              {/* Shared Account Passwords */}
+              {/* Account credentials */}
+
               <h4 className="hs-grp">Account</h4>
+
               <div className="hs-two">
-                <div>
-                  <label htmlFor="reg-pass" className="hs-field-label">
-                    Password
-                  </label>
-                  <input
-                    id="reg-pass"
-                    type="password"
-                    className="hs-input"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="reg-cpass" className="hs-field-label">
-                    Confirm password
-                  </label>
-                  <input
-                    id="reg-cpass"
-                    type="password"
-                    className="hs-input"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                  />
-                </div>
+                <Field
+                  id="reg-pass"
+                  label="Password"
+                  type="password"
+                  placeholder="Minimum 8 characters"
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="new-password"
+                />
+
+                <Field
+                  id="reg-cpass"
+                  label="Confirm password"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  autoComplete="new-password"
+                />
               </div>
 
               <label className="flex items-start gap-2.5 mt-5 text-[15px] text-[#1B2B4A] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
+                  onChange={(e) =>
+                    setAgreed(e.target.checked)
+                  }
                   className="mt-1 w-4 h-4 accent-[#358A2D]"
                 />
-                <span>{CONSENT_TEXT[role as Exclude<UserRole, "admin">]}</span>
+
+                <span>
+                  {
+                    CONSENT_TEXT[
+                    role as Exclude<UserRole, "admin">
+                    ]
+                  }
+                </span>
               </label>
             </>
           )}
 
-          {/* Contextual Governance Note */}
+          {/* Governance information */}
+
           {isRegister && role === "hr" && (
             <p className="hs-note">
-              Your company must authorise your account before you can upload or
-              verify offers. Company passkeys are for registration only—never
-              regular login.
+              Your company must authorise your account
+              before you can upload or verify offers.
+              Company passkeys are for registration
+              only—never regular login.
             </p>
           )}
+
           {isRegister && role === "company" && (
             <p className="hs-note">
-              Your company passkey is issued after a Platform Admin verifies
-              your submitted documents.
+              Your company passkey is issued after a
+              Platform Admin verifies your submitted
+              documents.
             </p>
           )}
+
           {!isRegister && (
             <p className="hs-note">
               {role === "admin"
@@ -582,8 +753,17 @@ export function SplitAuthForm({ role, mode }: SplitAuthFormProps) {
           )}
 
           <div className="mt-6">
-            <button type="submit" className="hs-btn">
-              {isRegister ? "Create account" : "Sign in"}
+            <button
+              type="submit"
+              disabled={busy}
+              aria-busy={busy}
+              className="hs-btn disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {busy
+                ? "Please wait..."
+                : isRegister
+                  ? "Create account"
+                  : "Sign in"}
             </button>
           </div>
         </form>
@@ -594,19 +774,26 @@ export function SplitAuthForm({ role, mode }: SplitAuthFormProps) {
               {isRegister ? (
                 <>
                   Already registered?{" "}
-                  <Link href={`/login/${role}`}>Sign in</Link>
+                  <Link href={`/login/${role}`}>
+                    Sign in
+                  </Link>
                 </>
               ) : (
                 <>
                   New here?{" "}
-                  <Link href={`/register/${role}`}>Create an account</Link>
+                  <Link href={`/register/${role}`}>
+                    Create an account
+                  </Link>
                 </>
               )}
+
               {" · "}
             </>
           )}
+
           <Link href={isRegister ? "/register" : "/login"}>
-            Not a {copy.name.toLowerCase()}? Choose another role
+            Not a {copy.name.toLowerCase()}? Choose
+            another role
           </Link>
         </p>
       </div>

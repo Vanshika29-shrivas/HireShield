@@ -1,9 +1,16 @@
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { requireRole } from "@/lib/supabase/require-role";
 
-export default function AdminDashboardLayout({
+export default async function CandidateDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <DashboardShell role="admin">{children}</DashboardShell>;
+  await requireRole("admin");
+
+  return (
+    <DashboardShell role="admin">
+      {children}
+    </DashboardShell>
+  );
 }

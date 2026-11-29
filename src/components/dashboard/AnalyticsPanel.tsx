@@ -1,11 +1,7 @@
 "use client";
-
-import { useState } from "react";
 import {
   TrendingUp,
   Download,
-  Filter,
-  Search,
   BarChart2,
   PieChart,
   Users,
