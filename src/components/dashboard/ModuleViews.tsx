@@ -21,28 +21,28 @@ type Kpi = {
 
 const OVERVIEW_KPIS: Record<UserRole, Kpi[]> = {
   admin: [
-    { value: "â€”", label: "companies awaiting approval", tone: "r" },
-    { value: "â€”", label: "open fraud cases", tone: "r" },
-    { value: "â€”", label: "blacklisted entities", tone: "b" },
-    { value: "â€”", label: "appeals to decide", tone: "g" },
+    { value: "\u2014", label: "companies awaiting approval", tone: "r" },
+    { value: "\u2014", label: "open fraud cases", tone: "r" },
+    { value: "\u2014", label: "blacklisted entities", tone: "b" },
+    { value: "\u2014", label: "appeals to decide", tone: "g" },
   ],
   company: [
-    { value: "â€”", label: "HR professionals", tone: "g" },
-    { value: "â€”", label: "offers on record", tone: "b" },
-    { value: "â€”", label: "verification checks", tone: "g" },
-    { value: "â€”", label: "fraud alerts", tone: "r" },
+    { value: "\u2014", label: "HR professionals", tone: "g" },
+    { value: "\u2014", label: "offers on record", tone: "b" },
+    { value: "\u2014", label: "verification checks", tone: "g" },
+    { value: "\u2014", label: "fraud alerts", tone: "r" },
   ],
   hr: [
-    { value: "â€”", label: "offers uploaded", tone: "g" },
-    { value: "â€”", label: "awaiting verification", tone: "b" },
-    { value: "â€”", label: "consent requests", tone: "g" },
-    { value: "â€”", label: "suspicious offers", tone: "r" },
+    { value: "\u2014", label: "offers uploaded", tone: "g" },
+    { value: "\u2014", label: "awaiting verification", tone: "b" },
+    { value: "\u2014", label: "consent requests", tone: "g" },
+    { value: "\u2014", label: "suspicious offers", tone: "r" },
   ],
   candidate: [
-    { value: "â€”", label: "offers uploaded", tone: "b" },
-    { value: "â€”", label: "verified genuine", tone: "g" },
-    { value: "â€”", label: "needs attention", tone: "r" },
-    { value: "â€”", label: "pending access requests", tone: "g" },
+    { value: "\u2014", label: "offers uploaded", tone: "b" },
+    { value: "\u2014", label: "verified genuine", tone: "g" },
+    { value: "\u2014", label: "needs attention", tone: "r" },
+    { value: "\u2014", label: "pending access requests", tone: "g" },
   ],
 };
 
@@ -95,7 +95,7 @@ export async function RoleOverviewTemplate({
       );
     }
 
-    kpis[3].value = count === null ? "â€”" : String(count);
+    kpis[3].value = count === null ? "\u2014" : String(count);
   }
 
   return (
@@ -167,7 +167,7 @@ export async function RoleOverviewTemplate({
               </div>
 
               <span className="text-[13px] font-semibold text-[#358A2D] mt-2">
-                Open module â†’
+                Open module &rarr;
               </span>
             </Link>
           ))}
