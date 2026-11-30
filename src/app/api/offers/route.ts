@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomUUID } from "node:crypto";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { analyzePdf } from "@/lib/verification/analyze-pdf";
 
 export const runtime = "nodejs";
 
@@ -151,6 +152,19 @@ export async function POST(request: NextRequest) {
         reasons.push(
             "Issuer authenticity has not yet been confirmed."
         );
+
+        const analysis = await analyzePdf(buffer, {
+            companyName,
+            jobTitle,
+            reference,
+        });
+
+        riskScore = Math.min(
+            riskScore + analysis.riskScore,
+            100
+        );
+
+        reasons.push(...analysis.reasons);
 
         const path = `${user.id}/${randomUUID()}.pdf`;
 

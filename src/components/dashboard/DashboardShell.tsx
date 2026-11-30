@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -144,10 +144,15 @@ export function DashboardShell({
         }
 
         if (userProfile.role === "admin") {
-          setError(
-            "Administrator access requires MFA, which is not yet enabled."
-          );
-          return;
+          const { data: assurance, error: mfaError } =
+            await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+
+          if (!active) return;
+
+          if (mfaError || assurance?.currentLevel !== "aal2") {
+            router.replace("/admin-mfa");
+            return;
+          }
         }
 
         if (userProfile.role !== role) {

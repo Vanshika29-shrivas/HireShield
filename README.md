@@ -1,9 +1,8 @@
-
 # HireShield
 
-## Recruitment Offer Screening and Fraud Prevention
+## Secure Recruitment Offer Verification and Fraud Prevention Platform
 
-HireShield is a recruitment security platform designed to improve trust, transparency, and accountability in the hiring ecosystem.
+HireShield is a recruitment security platform designed to improve trust, transparency, privacy, and accountability across the hiring ecosystem.
 
 Developed for the PromptWars x Codex Monarch competition using Google Antigravity.
 
@@ -13,23 +12,78 @@ https://hire-shield-delta.vercel.app/
 
 ## Problem Statement
 
-Candidates and employers face challenges involving fraudulent offer letters, duplicate documents, unauthorized compensation sharing, and unreliable recruitment information.
+Recruitment ecosystems face significant challenges involving fraudulent offer letters, duplicate documents, unauthorized compensation sharing, and unreliable recruitment information.
 
-HireShield addresses these challenges through secure document uploads, duplicate detection, preliminary risk assessment, and role-based access control.
+HireShield addresses these challenges through secure document screening, employer verification, consent-controlled compensation access, evidence-backed fraud investigations, and blacklist management.
 
-## Implemented Features
+## Core Features
 
-- Candidate authentication and authorization
-- Role-based dashboard architecture
+### 1. Intelligent Offer Screening
+
 - Secure PDF offer letter uploads
 - SHA-256 document fingerprinting
 - Duplicate document detection
-- Preliminary fraud risk scoring
-- Candidate-specific document storage
-- Database-backed candidate dashboard
+- PDF text extraction
+- Company name consistency checks
+- Job title consistency checks
+- Offer reference consistency checks
+- Suspicious recruitment payment language detection
+- Rule-based risk assessment
+- Explainable risk assessment findings
+
+### 2. Employer Offer Verification
+
+- Candidate-initiated verification requests
+- Explicit document-sharing consent
+- Authorized HR verification workflow
+- Temporary signed document access
+- Approval and rejection with mandatory remarks
+- Database-backed verification history
+- Verification notifications and audit records
+
+### 3. Consent-Based Compensation Sharing
+
+- Private candidate compensation vault
+- Verified offer identifiers
+- Purpose-based compensation access requests
+- Candidate-controlled approval and denial
+- Seven-day access expiration
+- Consent revocation
+- Server-side permission validation
+- Compensation access audit records
+
+### 4. Fraud Reporting and Blacklist Management
+
+- Candidate and HR fraud reporting
+- Supporting PDF evidence uploads
+- Evidence fingerprinting
+- Administrative investigation workflow
+- Temporary evidence access
+- Mandatory investigation remarks
+- Evidence confirmation before blacklisting
+- Transactional blacklist creation
+- Privacy-preserving candidate blacklist
+- Administrative blacklist management
+
+### 5. Authentication and Access Control
+
+- Supabase authentication
+- Four-role dashboard architecture
+- Server-side role validation
+- Account approval-status checks
 - Protected dashboard routes
+- Administrator TOTP multi-factor authentication
+- Administrator AAL2 assurance checks
 - Secure logout
-- Automated API testing
+
+## User Roles
+
+| Role | Responsibilities |
+|---|---|
+| Platform Admin | Investigate fraud, review evidence and manage confirmed blacklist records |
+| Company | Employer identity and recruitment management workspace |
+| HR Professional | Verify candidate offers, request compensation access and report suspicious activity |
+| Candidate | Upload offers, request verification, manage compensation consent and report fraud |
 
 ## Technology Stack
 
@@ -38,185 +92,290 @@ HireShield addresses these challenges through secure document uploads, duplicate
 | Next.js | Full-stack application framework |
 | TypeScript | Type-safe application development |
 | Tailwind CSS | Responsive user interface |
-| Supabase Auth | Authentication |
 | PostgreSQL | Relational database |
-| Supabase Storage | Document storage |
-| Vitest | Automated testing |
-| Vercel | Production deployment |
+| Supabase Auth | Authentication and MFA |
+| Supabase Storage | Private document and evidence storage |
+| Supabase RLS | Database access control |
+| PostgreSQL RPC | Transactional business workflows |
+| PDF Parse | PDF text extraction |
+| SHA-256 | Document fingerprinting |
+| Vitest | Automated API testing |
+| Vercel | Application deployment |
 | Google Antigravity | AI-assisted development |
 
 ## System Architecture
 
-Candidate
+```text
+Candidate / HR / Company / Admin
+                 |
+                 v
+         Next.js Interface
+                 |
+                 v
+          Protected APIs
+                 |
+    +------------+------------+
+    |            |            |
+Authentication  Screening   Consent
+Authorization   Engine      Management
+    |            |            |
+    +------------+------------+
+                 |
+                 v
+      PostgreSQL Transactions
+                 |
+       +---------+---------+
+       |                   |
+Supabase Database    Private Storage
+       |
+Notifications and Audit Records
+```
+
+## Offer Verification Lifecycle
+
+```text
+PDF Upload
     |
-    v
-Next.js User Interface
+Document Validation
     |
-    v
-Protected REST API
+SHA-256 Fingerprinting
     |
-    +-- Authentication and Authorization
-    +-- Input Validation
-    +-- PDF Signature Validation
-    +-- SHA-256 Fingerprinting
-    +-- Duplicate Detection
-    +-- Risk Assessment
+Duplicate Detection
     |
-    v
-Supabase PostgreSQL and Storage
+PDF Text Analysis
+    |
+Preliminary Risk Assessment
+    |
+Candidate Verification Request
+    |
+Explicit Document Consent
+    |
+Authorized HR Review
+    |
+Verified / Rejected
+```
 
-## Offer Screening Workflow
+Risk scores are preliminary indicators. They do not independently establish whether a document is genuine or fraudulent.
 
-1. Candidate signs into the platform.
-2. Candidate uploads a PDF offer letter.
-3. Server validates authentication and account permissions.
-4. Server validates document size, type, signature, and metadata.
-5. SHA-256 fingerprint is generated.
-6. Existing document fingerprints are checked.
-7. Duplicate uploads are rejected.
-8. Preliminary risk score is calculated.
-9. Document and metadata are stored.
-10. Candidate receives the screening result.
+## Compensation Consent Lifecycle
 
-## Risk Assessment
+```text
+Verified Offer
+    |
+HR Access Request
+    |
+Candidate Reviews Purpose
+    |
+Approve / Deny
+    |
+Time-Limited Access
+    |
+Expiration / Revocation
+```
 
-The current implementation uses transparent rule-based screening.
+Sharing an offer identifier does not grant access to compensation information.
 
-| Risk Indicator | Score |
-|---|---|
-| Unconfirmed issuer authenticity | 20 |
-| Missing offer reference | 25 |
+Approved access is restricted to the authorized requester and is validated on the server.
 
-Risk scores are preliminary indicators and do not constitute definitive proof of fraud or authenticity.
+Revocation prevents subsequent authorized retrieval but cannot recall information previously disclosed.
+
+## Fraud Investigation Lifecycle
+
+```text
+Fraud Report
+    |
+Supporting Evidence
+    |
+Pending Investigation
+    |
+Administrative Review
+    |
+Confirmed / Dismissed
+    |
+Evidence-Backed Blacklist Entry
+```
+
+Unconfirmed allegations are excluded from the confirmed blacklist.
+
+Confidential evidence and identities are restricted to authorized administrators.
+
+## Database Architecture
+
+Core database tables include:
+
+- profiles
+- companies
+- offers
+- verification_requests
+- consent_requests
+- fraud_reports
+- blacklist
+- notifications
+- audit_logs
+
+PostgreSQL functions support transactional verification decisions, compensation consent management, and fraud investigation workflows.
+
+Database constraints, access policies, and indexes support data integrity and controlled access.
 
 ## Security Measures
 
-- Server-side authentication
+- Server-side authentication and authorization
 - Role and approval-status validation
-- Protected dashboard routes
-- Environment-based credential management
-- Candidate-specific storage paths
+- Administrator multi-factor authentication
+- Row-level security
+- Private document storage
+- Temporary signed document URLs
+- Server-only service-role credentials
+- Explicit document-sharing consent
+- Time-limited compensation permissions
+- Consent revocation
+- Requester and company identity validation
 - PDF MIME type and signature validation
 - File size restrictions
 - SHA-256 document fingerprinting
-- Duplicate insertion conflict handling
-- Storage cleanup following database insertion failure
+- Duplicate submission protection
+- Transactional business operations
+- Audit records for sensitive actions
 - Generic server error responses
-- Row-level security policies for candidate offer access
+- Storage cleanup following failed database insertion
 
-## Automated Testing
+## Testing and Validation
 
-HireShield includes 24 automated API test cases using Vitest.
+### Automated Testing
 
-The test suite covers:
+The original API test suite contains 24 automated test cases covering authentication, authorization, input validation, document uploads, duplicate detection, fingerprinting, and failure handling.
 
-- Unauthenticated requests
-- Unauthorized roles
-- Unapproved candidate accounts
-- Missing documents
-- Invalid offer metadata
-- Invalid salary values
-- Empty and oversized files
-- Unsupported file types
-- Invalid PDF signatures
-- Duplicate document detection
-- Successful document uploads
-- SHA-256 fingerprint accuracy
-- Risk score calculation
-- Candidate-specific storage paths
-- Duplicate insertion conflicts
-- Database failure recovery
-- Storage failure handling
+The original suite passed before the enhancement phase.
 
-Supabase dependencies are mocked during automated testing to prevent modifications to production data.
+Re-running automated tests after the enhancements is currently blocked by a native dependency loading issue in the local Windows environment.
 
-Run automated tests:
+The enhanced implementation requires additional automated integration and security testing.
 
-    npm test
+### Manual Functional Testing
 
-Run TypeScript validation:
+The following enhancement workflows were successfully demonstrated locally:
 
-    npm run typecheck
-
-Run lint checks:
-
-    npm run lint
-
-Create production build:
-
-    npm run build
-
-## Production Testing
-
-The following workflows were manually tested on the deployed application:
-
-- Public website accessibility
-- Candidate login
-- PDF document upload
-- Document fingerprint generation
+- Administrator TOTP authentication
+- Candidate offer uploads
 - Duplicate document rejection
-- Preliminary risk assessment
-- Database persistence
-- Logout and protected route access
+- PDF text-based risk assessment
+- HR verification requests
+- Consent-protected document access
+- HR offer approval
+- Candidate verification status updates
+- Compensation access requests
+- Candidate consent approval
+- Authorized compensation retrieval
+- Consent revocation status
+- Fraud report submission
+- Administrative evidence review
+- Confirmed blacklist creation
+- Candidate blacklist visibility
+- Database-backed compensation vault
+- Dynamic candidate dashboard counters
+
+### Build Validation
+
+- TypeScript compilation: Passed
+- Next.js production build: Passed
+- Shared initial JavaScript bundle: approximately 103 kB
 
 ## Local Installation
 
 Clone the repository:
 
-    git clone https://github.com/Vanshika29-shrivas/HireShield.git
+```bash
+git clone https://github.com/Vanshika29-shrivas/HireShield.git
+cd HireShield
+npm install
+```
 
-Install dependencies:
-
-    npm install
-
-Create a .env.local file using .env.example as a reference.
+Create a `.env.local` file using `.env.example` as a reference.
 
 Required environment variables:
 
-    NEXT_PUBLIC_SUPABASE_URL
-    NEXT_PUBLIC_SUPABASE_ANON_KEY
-    SUPABASE_SERVICE_ROLE_KEY
-    NEXT_PUBLIC_APP_URL
+```text
+NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY
+SUPABASE_SERVICE_ROLE_KEY
+NEXT_PUBLIC_APP_URL
+```
 
-Configure the corresponding Supabase database, authentication, storage, and access policies.
+Configure the corresponding Supabase database schema, private storage buckets, authentication settings, row-level security policies, grants, and PostgreSQL functions.
+
+The enhanced database configuration is currently maintained in the project's Supabase environment. A complete reproducible migration package remains pending.
 
 Start the development server:
 
-    npm run dev
+```bash
+npm run dev
+```
+
+Run automated tests:
+
+```bash
+npm test
+```
+
+Run TypeScript validation:
+
+```bash
+npx tsc --noEmit
+```
+
+Create a production build:
+
+```bash
+npm run build
+```
 
 Never commit actual environment credentials.
 
 ## Performance Considerations
 
-- Server-side input validation
-- Early rejection of invalid requests
-- Duplicate lookup before document storage
-- Bounded duplicate lookup results
-- File size restrictions
+- Early input validation
+- Duplicate checks before document storage
+- Bounded database lookups
+- Database indexes
+- Document size restrictions
 - Static rendering for applicable public pages
 - Server-rendered protected dashboard layouts
+- Transactional database operations
+
+## Innovation and Impact
+
+HireShield combines recruitment document screening, employer verification, privacy-preserving compensation sharing, and evidence-backed fraud investigations within a unified platform.
+
+Its approach prioritizes explainable risk indicators, candidate-controlled data access, administrative accountability, and human verification rather than relying exclusively on automated fraud predictions.
 
 ## Current Limitations
 
-- Risk assessment is preliminary and rule-based.
-- Full employer-authenticated verification is pending.
-- Duplicate detection currently checks identical documents uploaded by the same candidate.
-- Compensation consent workflows require further integration.
-- Fraud reporting and blacklist modules require further backend integration.
+- Risk assessment is rule-based and is not definitive proof of fraud.
+- PDF text extraction does not provide full scanned-document OCR.
+- Duplicate detection primarily identifies identical files uploaded by the same candidate.
+- Compensation values are associated with HR-verified offers but are not independently verified at the individual salary-field level.
+- Some company onboarding and secondary dashboard modules remain incomplete.
+- Candidate blacklist entries restrict confidential identities.
 - Public registration is subject to authentication email rate limits.
-- Automated tests use mocked services rather than a live database.
+- Enhanced automated testing remains pending due to local native dependency restrictions.
+- Dependency auditing currently reports two unresolved vulnerabilities.
+- Complete database migration packaging remains pending.
 
 ## Future Scope
 
-- Employer-authenticated offer verification
-- OCR-based document analysis
-- Advanced fraud detection
-- Consent-based compensation sharing
-- Evidence-backed fraud reporting
-- Verified company blacklist management
-- End-to-end integration testing
+- Advanced OCR for scanned documents
+- AI-assisted document forgery analysis
+- Cross-document similarity detection
+- Independent compensation-field verification
+- Automated company identity verification
+- Complete company and HR onboarding
+- Blacklist appeals and resolution workflows
+- Expanded analytics and notifications
+- Comprehensive end-to-end security testing
+- Reproducible database migrations
 
 ## Project Vision
 
-HireShield aims to create a safer recruitment ecosystem where candidates, HR professionals, and companies can interact with greater confidence, accountability, and transparency.
+HireShield aims to establish a safer recruitment ecosystem where candidates, HR professionals, and employers can interact with greater confidence, privacy, accountability, and transparency.
 
+Built with Google Antigravity for PromptWars x Codex Monarch.

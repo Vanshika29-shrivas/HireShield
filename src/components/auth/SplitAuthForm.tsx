@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
@@ -253,12 +253,7 @@ export function SplitAuthForm({
       }
     }
 
-    if (role === "admin") {
-      showError(
-        "Administrator authentication is not yet enabled."
-      );
-      return;
-    }
+
 
     if (isRegister && role !== "candidate") {
       showError(
@@ -334,6 +329,11 @@ export function SplitAuthForm({
         throw new Error(
           "Incorrect account role or account awaiting approval."
         );
+      }
+
+      if (role === "admin") {
+        window.location.assign("/admin-mfa");
+        return;
       }
 
       window.location.assign(

@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {
   EmptyTableScaffold,
   KpiStrip,
@@ -21,28 +21,28 @@ type Kpi = {
 
 const OVERVIEW_KPIS: Record<UserRole, Kpi[]> = {
   admin: [
-    { value: "—", label: "companies awaiting approval", tone: "r" },
-    { value: "—", label: "open fraud cases", tone: "r" },
-    { value: "—", label: "blacklisted entities", tone: "b" },
-    { value: "—", label: "appeals to decide", tone: "g" },
+    { value: "â€”", label: "companies awaiting approval", tone: "r" },
+    { value: "â€”", label: "open fraud cases", tone: "r" },
+    { value: "â€”", label: "blacklisted entities", tone: "b" },
+    { value: "â€”", label: "appeals to decide", tone: "g" },
   ],
   company: [
-    { value: "—", label: "HR professionals", tone: "g" },
-    { value: "—", label: "offers on record", tone: "b" },
-    { value: "—", label: "verification checks", tone: "g" },
-    { value: "—", label: "fraud alerts", tone: "r" },
+    { value: "â€”", label: "HR professionals", tone: "g" },
+    { value: "â€”", label: "offers on record", tone: "b" },
+    { value: "â€”", label: "verification checks", tone: "g" },
+    { value: "â€”", label: "fraud alerts", tone: "r" },
   ],
   hr: [
-    { value: "—", label: "offers uploaded", tone: "g" },
-    { value: "—", label: "awaiting verification", tone: "b" },
-    { value: "—", label: "consent requests", tone: "g" },
-    { value: "—", label: "suspicious offers", tone: "r" },
+    { value: "â€”", label: "offers uploaded", tone: "g" },
+    { value: "â€”", label: "awaiting verification", tone: "b" },
+    { value: "â€”", label: "consent requests", tone: "g" },
+    { value: "â€”", label: "suspicious offers", tone: "r" },
   ],
   candidate: [
-    { value: "—", label: "offers uploaded", tone: "b" },
-    { value: "—", label: "verified genuine", tone: "g" },
-    { value: "—", label: "needs attention", tone: "r" },
-    { value: "—", label: "access requests", tone: "g" },
+    { value: "â€”", label: "offers uploaded", tone: "b" },
+    { value: "â€”", label: "verified genuine", tone: "g" },
+    { value: "â€”", label: "needs attention", tone: "r" },
+    { value: "â€”", label: "pending access requests", tone: "g" },
   ],
 };
 
@@ -72,7 +72,7 @@ export async function RoleOverviewTemplate({
   const records = offers ?? [];
 
   if (config.role === "candidate" && user) {
-    const { count } = await supabase
+    const { count, error: consentError } = await supabase
       .from("consent_requests")
       .select("id", { count: "exact", head: true })
       .eq("candidate_id", user.id)
@@ -89,12 +89,13 @@ export async function RoleOverviewTemplate({
         records.filter(
           (o) =>
             o.status === "suspicious" ||
-            o.status === "rejected"
+            o.status === "rejected" ||
+            (o.status === "pending" && (o.risk_score ?? 0) >= 60)
         ).length
       );
     }
 
-    kpis[3].value = count === null ? "—" : String(count);
+    kpis[3].value = count === null ? "â€”" : String(count);
   }
 
   return (
@@ -166,7 +167,7 @@ export async function RoleOverviewTemplate({
               </div>
 
               <span className="text-[13px] font-semibold text-[#358A2D] mt-2">
-                Open module →
+                Open module â†’
               </span>
             </Link>
           ))}
@@ -205,10 +206,10 @@ export async function RoleOverviewTemplate({
                 <div className="text-right">
                   <span
                     className={`hs-verdict ${offer.status === "verified"
-                        ? "hs-v-ok"
-                        : offer.status === "pending"
-                          ? "hs-v-warn"
-                          : "hs-v-bad"
+                      ? "hs-v-ok"
+                      : offer.status === "pending"
+                        ? "hs-v-warn"
+                        : "hs-v-bad"
                       }`}
                   >
                     {offer.status}

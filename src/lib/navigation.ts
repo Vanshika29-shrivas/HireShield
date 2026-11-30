@@ -1,4 +1,4 @@
-import { NavItem, RoleMeta, UserRole } from "./types";
+﻿import { NavItem, RoleMeta, UserRole } from "./types";
 
 export const PUBLIC_NAV_LINKS = [
   { label: "Home", href: "/" },
@@ -13,7 +13,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     role: "admin",
     title: "Platform Admin",
     shortLabel: "Admin",
-    hierarchyPosition: "Tier 1 · Governance & Verification Authority",
+    hierarchyPosition: "Tier 1 Â· Governance & Verification Authority",
     description:
       "Approve companies, issue private passkeys, investigate fraud reports, and manage appeals.",
     basePath: "/dashboard/admin",
@@ -22,7 +22,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     role: "company",
     title: "Company",
     shortLabel: "Company",
-    hierarchyPosition: "Tier 2 · Verified Issuing Employer",
+    hierarchyPosition: "Tier 2 Â· Verified Issuing Employer",
     description:
       "Manage your company passkey, authorise HR staff, maintain offer records, and review fraud alerts.",
     basePath: "/dashboard/company",
@@ -31,7 +31,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     role: "hr",
     title: "HR Professional",
     shortLabel: "HR",
-    hierarchyPosition: "Tier 3 · Authorised HR Representative",
+    hierarchyPosition: "Tier 3 Â· Authorised HR Representative",
     description:
       "Upload original offers, verify candidate letters, request consented compensation, and report suspicious offers.",
     basePath: "/dashboard/hr",
@@ -40,7 +40,7 @@ export const ROLE_METADATA: Record<UserRole, RoleMeta> = {
     role: "candidate",
     title: "Candidate",
     shortLabel: "Candidate",
-    hierarchyPosition: "Tier 4 · Offer Recipient & Consent Owner",
+    hierarchyPosition: "Tier 4 Â· Offer Recipient & Consent Owner",
     description:
       "Upload received offers, track verification status, manage pay consent, and inspect the verified blacklist.",
     basePath: "/dashboard/candidate",
@@ -76,7 +76,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
       iconName: "FileSearch",
     },
     {
-      label: "Blacklist & appeals",
+      label: "Blacklist",
       href: "/dashboard/admin/blacklist",
       iconName: "Users",
     },
@@ -181,7 +181,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     },
     {
       label: "Privacy & consent",
-      href: "/dashboard/candidate/consent-management",
+      href: "/dashboard/candidate/compensation-requests",
       iconName: "KeyRound",
     },
     {
